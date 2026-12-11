@@ -1,0 +1,11 @@
+# Files that only exist on a machine, never in the repository.
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.idea/
+.vscode/
+.DS_Store
