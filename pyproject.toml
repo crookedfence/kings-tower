@@ -1,0 +1,20 @@
+[project]
+name = "kings-tower"
+version = "1.0.0"
+description = "Kings Tower: a read-only trading command centre. It never places a trade."
+requires-python = ">=3.10"
+# No PyPI dependencies. GTK 3 and WebKit2 come from the system (python3-gi).
+dependencies = []
+
+[project.scripts]
+kings-tower = "kings_tower.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["kings_tower", "kings_tower.bots"]
+
+[tool.setuptools.package-data]
+kings_tower = ["web/*"]
