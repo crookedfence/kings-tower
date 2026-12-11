@@ -29,8 +29,8 @@ Now:
 | Window | pywebview wrapper around WebKit | GTK 3 + WebKit2 directly |
 | Install | pip installs six packages | one venv, no downloads |
 | Price data | pandas DataFrames, two providers, a vendored strategy package | one chart request, plain dataclasses |
-| Module count | 13 modules, two nested packages | 10 modules and one small bots package |
-| Tests | 10 files, several needing a fixture database | 8 files, all headless, no network |
+| Module count | 13 modules, two nested packages | 11 modules and one small bots package |
+| Tests | 10 files, several needing a fixture database | 9 files, all headless, no network |
 
 The vendored copy of the King's Call strategy package is gone. The tower reads
 the record; it does not ship a second copy of the strategy code.
