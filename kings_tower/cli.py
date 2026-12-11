@@ -53,6 +53,11 @@ def build_parser() -> argparse.ArgumentParser:
     share.add_argument("--bind", default="", help="Listen address, for example 192.168.1.20.")
     share.add_argument("--port", type=int, default=None, help="Listen port.")
 
+    folder = sub.add_parser("folder", help="Set the King's Call folder in the config.")
+    _common(folder)
+    folder.add_argument("path", nargs="?", default=None,
+                        help="Path to the King's Call folder. Leave it out to show the current one.")
+
     conf = sub.add_parser("config", help="Show the config file and its path.")
     _common(conf)
     return parser
@@ -125,6 +130,24 @@ def main(argv: list[str] | None = None) -> int:
             print(f"PIN: {settings.share.pin}")
         else:
             print("Share is off.")
+        print("Restart the app or the scheduler to apply this.")
+        return 0
+
+    if args.command == "folder":
+        if not args.path:
+            found = records.find_home(settings)
+            print(f"Config file: {config.config_path()}")
+            print(f"Set folder: {settings.kings_call_home or 'not set'}")
+            print(f"In use: {found or 'not found (sample record)'}")
+            return 0
+        try:
+            settings = config.set_home(settings, args.path)
+        except config.ConfigError as exc:
+            print(exc, file=sys.stderr)
+            print("Nothing was saved.", file=sys.stderr)
+            return 2
+        print(f"King's Call folder set to {settings.kings_call_home}")
+        print(f"Config file: {config.config_path()}")
         print("Restart the app or the scheduler to apply this.")
         return 0
 

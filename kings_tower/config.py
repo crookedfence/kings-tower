@@ -197,6 +197,25 @@ def load(path: Path | None = None, *, create: bool = True) -> Settings:
     return settings
 
 
+def set_home(settings: Settings, home: str, path: Path | None = None) -> Settings:
+    """Store the King's Call folder, but only after checking that it is one.
+
+    The check reads the folder. It never writes into it.
+    """
+    from kings_tower import record
+
+    candidate = Path(str(home)).expanduser()
+    if not candidate.is_dir():
+        raise ConfigError(f"{candidate} is not a folder.")
+    if not record.looks_like_kings_call(candidate):
+        raise ConfigError(
+            f"{candidate} does not look like a King's Call folder. It needs one of: "
+            "kings_call/engine.py, data/kings_call.db, seed/kings_call_record.json.")
+    updated = replace(settings, kings_call_home=str(candidate))
+    save(updated, path)
+    return updated
+
+
 def set_share(settings: Settings, *, enabled: bool | None = None, bind: str | None = None,
               port=None, path: Path | None = None) -> Settings:
     """Turn the phone page on or off. Generates the PIN on first use."""
