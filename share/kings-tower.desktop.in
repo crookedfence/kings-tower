@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Kings Tower
+GenericName=Trading command centre
+Comment=Read-only command centre. It never places a trade.
+Exec=__ROOT__/scripts/kings-tower
+Icon=__ROOT__/assets/kings-tower.svg
+Terminal=false
+Categories=Office;Finance;
+Keywords=trading;futures;NQ;
+StartupWMClass=kings-tower

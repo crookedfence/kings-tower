@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Kings Tower launcher. Works from a checkout with or without the virtual
+# environment, so the desktop entry, the clock and a terminal all use one path.
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+if [[ -x "$ROOT/.venv/bin/python" ]]; then
+  PY="$ROOT/.venv/bin/python"
+else
+  PY="${PYTHON:-python3}"
+fi
+exec env PYTHONPATH="$ROOT${PYTHONPATH:+:$PYTHONPATH}" "$PY" -m kings_tower "$@"
