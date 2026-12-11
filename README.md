@@ -104,8 +104,14 @@ The folder is found from, in order: `kings_call_home` in the config,
 hard-coded and no user name is assumed. Set it with:
 
 ```bash
-./scripts/kings-tower config          # shows the path and the current settings
+./scripts/kings-tower folder ~/kings-call-python   # checks the folder, then saves it
+./scripts/kings-tower folder                       # shows the folder in use
+./scripts/kings-tower config                       # shows the whole config
 ```
+
+The `folder` command checks the folder first. It needs `kings_call/engine.py`,
+`data/kings_call.db` or `seed/kings_call_record.json` in it. If the folder is
+wrong, the command says why and saves nothing. It only reads the folder.
 
 ## Add a bot
 

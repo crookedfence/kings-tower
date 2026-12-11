@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from kings_tower import config
+from kings_tower import cli, config, record
 
 
 class ConfigTests(unittest.TestCase):
@@ -80,6 +80,59 @@ class ConfigTests(unittest.TestCase):
         text = Path(config.__file__).read_text(encoding="utf-8")
         self.assertNotIn("/home/", text)
         self.assertNotIn("daddy", text)
+
+
+class HomeTests(unittest.TestCase):
+    """The folder command checks the folder before it saves anything."""
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.old = {key: os.environ.get(key) for key in ("XDG_CONFIG_HOME", "XDG_STATE_HOME")}
+        os.environ["XDG_CONFIG_HOME"] = self.temp.name
+        os.environ["XDG_STATE_HOME"] = self.temp.name
+        for key in ("KINGS_TOWER_CONFIG", "KINGS_TOWER_DEMO", "KINGS_CALL_HOME"):
+            os.environ.pop(key, None)
+
+    def tearDown(self):
+        for key, value in self.old.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+
+    def make_folder(self, name="kings-call-python"):
+        folder = Path(self.temp.name) / name
+        (folder / "kings_call").mkdir(parents=True)
+        (folder / "kings_call" / "engine.py").write_text("", encoding="utf-8")
+        return folder
+
+    def test_a_real_folder_is_saved_and_used(self):
+        folder = self.make_folder()
+        settings = config.set_home(config.load(), str(folder))
+        self.assertEqual(settings.kings_call_home, str(folder))
+        again = config.load()
+        self.assertEqual(again.kings_call_home, str(folder))
+        self.assertEqual(record.find_home(again), folder)
+
+    def test_a_wrong_folder_is_refused_and_nothing_is_saved(self):
+        config.load()
+        before = config.config_path().read_text(encoding="utf-8")
+        empty = Path(self.temp.name) / "empty"
+        empty.mkdir()
+        with self.assertRaises(config.ConfigError):
+            config.set_home(config.load(), str(empty))
+        with self.assertRaises(config.ConfigError):
+            config.set_home(config.load(), str(Path(self.temp.name) / "missing"))
+        self.assertEqual(config.config_path().read_text(encoding="utf-8"), before)
+
+    def test_the_command_sets_the_folder_and_reports_it(self):
+        folder = self.make_folder()
+        self.assertEqual(cli.main(["folder", str(folder)]), 0)
+        self.assertEqual(config.load().kings_call_home, str(folder))
+        self.assertEqual(cli.main(["folder"]), 0)
+        self.assertEqual(cli.main(["folder", str(Path(self.temp.name) / "nope")]), 2)
+        self.assertEqual(config.load().kings_call_home, str(folder))
 
 
 if __name__ == "__main__":
