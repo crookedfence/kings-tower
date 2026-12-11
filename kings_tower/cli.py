@@ -57,6 +57,8 @@ def build_parser() -> argparse.ArgumentParser:
     _common(folder)
     folder.add_argument("path", nargs="?", default=None,
                         help="Path to the King's Call folder. Leave it out to show the current one.")
+    folder.add_argument("--clear", action="store_true",
+                        help="Remove the saved folder and go back to auto-detect.")
 
     conf = sub.add_parser("config", help="Show the config file and its path.")
     _common(conf)
@@ -134,6 +136,17 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "folder":
+        if args.clear and args.path:
+            print("Give a path or --clear, not both.", file=sys.stderr)
+            print("Nothing was saved.", file=sys.stderr)
+            return 2
+        if args.clear:
+            settings = config.clear_home(settings)
+            found = records.find_home(settings)
+            print("Saved folder removed. Auto-detect is on again.")
+            print(f"In use: {found or 'not found (sample record)'}")
+            print(f"Config file: {config.config_path()}")
+            return 0
         if not args.path:
             found = records.find_home(settings)
             print(f"Config file: {config.config_path()}")

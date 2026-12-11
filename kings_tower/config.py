@@ -216,6 +216,13 @@ def set_home(settings: Settings, home: str, path: Path | None = None) -> Setting
     return updated
 
 
+def clear_home(settings: Settings, path: Path | None = None) -> Settings:
+    """Forget the saved folder, so the folder is found automatically again."""
+    updated = replace(settings, kings_call_home="")
+    save(updated, path)
+    return updated
+
+
 def set_share(settings: Settings, *, enabled: bool | None = None, bind: str | None = None,
               port=None, path: Path | None = None) -> Settings:
     """Turn the phone page on or off. Generates the PIN on first use."""
