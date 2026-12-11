@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "kings_call_home": "",
+  "demo": false,
+  "contract": "auto",
+  "poll_seconds": 30,
+  "share": {
+    "enabled": false,
+    "bind": "0.0.0.0",
+    "port": 8765,
+    "pin": "482913"
+  }
+}
