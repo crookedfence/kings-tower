@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#06080d">
+<title>Kings Tower</title>
+<link rel="stylesheet" href="/assets/app.css">
+</head>
+<body>
+<div class="app">
+  <aside class="rail">
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 2 4 8v14h5v-8h6v8h5V8z" fill="currentColor"/>
+      </svg>
+      <span class="word">Kings<br>Tower</span>
+    </div>
+    <nav class="nav" id="nav">
+      <a href="#dashboard" class="on" data-view="dashboard"><span class="dot"></span>Dashboard</a>
+      <a href="#towers" data-view="towers"><span class="dot"></span>Towers</a>
+      <a href="#performance" data-view="performance"><span class="dot"></span>Performance</a>
+      <a href="#journal" data-view="journal"><span class="dot"></span>Journal</a>
+      <a href="#about" data-view="about"><span class="dot"></span>About</a>
+    </nav>
+    <div class="rail-foot">
+      <div class="safety"><span class="lock"></span>Read-only</div>
+      <div class="rail-clock" id="rail-clock">—</div>
+    </div>
+  </aside>
+
+  <main>
+    <header class="top">
+      <div class="top-title">
+        <h1 id="view-title">Dashboard</h1>
+        <p id="view-sub">Reading the tower…</p>
+      </div>
+      <div class="pills" id="pills"></div>
+    </header>
+
+    <div id="banner" class="banner" hidden></div>
+
+    <section class="view" id="view-dashboard">
+      <div class="city" id="city"></div>
+      <div class="split">
+        <div class="stack">
+          <article class="card call" id="call"></article>
+        </div>
+        <div class="stack">
+          <article class="card" id="standing"></article>
+          <article class="card" id="tape"></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="view-towers" hidden>
+      <div class="grid" id="towers"></div>
+    </section>
+
+    <section class="view" id="view-performance" hidden>
+      <div class="tiles" id="perf-tiles"></div>
+      <article class="card">
+        <div class="card-head"><h2>Simulated P&amp;L by day</h2><span class="muted">green up · red down</span></div>
+        <div class="heat" id="heat"></div>
+      </article>
+      <article class="card">
+        <div class="card-head"><h2>Graded days</h2><span class="muted" id="perf-count"></span></div>
+        <div class="table-wrap" id="perf-table"></div>
+      </article>
+    </section>
+
+    <section class="view" id="view-journal" hidden>
+      <article class="card">
+        <div class="card-head"><h2>Journal</h2><span class="muted" id="journal-count"></span></div>
+        <div class="table-wrap" id="journal"></div>
+      </article>
+      <article class="card"><div class="card-head"><h2>Today at the tower</h2></div><div id="journal-today"></div></article>
+    </section>
+
+    <section class="view" id="view-about" hidden>
+      <article class="card" id="about"></article>
+    </section>
+
+    <footer class="foot" id="foot"></footer>
+  </main>
+</div>
+<script src="/assets/app.js"></script>
+</body>
+</html>
