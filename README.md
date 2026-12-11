@@ -106,6 +106,7 @@ hard-coded and no user name is assumed. Set it with:
 ```bash
 ./scripts/kings-tower folder ~/kings-call-python   # checks the folder, then saves it
 ./scripts/kings-tower folder                       # shows the folder in use
+./scripts/kings-tower folder --clear               # forget it and auto-detect again
 ./scripts/kings-tower config                       # shows the whole config
 ```
 

@@ -126,6 +126,20 @@ class HomeTests(unittest.TestCase):
             config.set_home(config.load(), str(Path(self.temp.name) / "missing"))
         self.assertEqual(config.config_path().read_text(encoding="utf-8"), before)
 
+    def test_clear_removes_the_saved_folder(self):
+        folder = self.make_folder()
+        self.assertEqual(cli.main(["folder", str(folder)]), 0)
+        self.assertEqual(config.load().kings_call_home, str(folder))
+        self.assertEqual(cli.main(["folder", "--clear"]), 0)
+        self.assertEqual(config.load().kings_call_home, "")
+        self.assertNotEqual(record.find_home(config.load()), folder)
+
+    def test_clear_with_a_path_is_refused(self):
+        folder = self.make_folder()
+        self.assertEqual(cli.main(["folder", str(folder)]), 0)
+        self.assertEqual(cli.main(["folder", "--clear", str(folder)]), 2)
+        self.assertEqual(config.load().kings_call_home, str(folder))
+
     def test_the_command_sets_the_folder_and_reports_it(self):
         folder = self.make_folder()
         self.assertEqual(cli.main(["folder", str(folder)]), 0)
