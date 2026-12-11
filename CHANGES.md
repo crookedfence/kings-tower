@@ -87,8 +87,6 @@ hard to read at a glance.
 
 The new screen is a CSS grid floor with a glass tower per pad, gold light under
 live bots, and the plan as a ladder: overnight low, overnight high, last price,
-entry and stop ticks. The first version's 3D city is gone; the plan is now a
-ladder: overnight low, overnight high, last price, entry and stop ticks.
-
-Numeric information is in rows and cards, with tabular numbers. It is responsive
-down to a phone, and the reduced-motion setting is respected.
+entry and stop ticks. Numeric information is in rows and cards, with tabular
+numbers. It is responsive down to a phone, and the reduced-motion setting is
+respected.
