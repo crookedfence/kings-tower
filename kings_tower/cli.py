@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import sys
 import time
+from dataclasses import replace
 
 from kings_tower import clock, config, record as records, scheduler, state, view
 
