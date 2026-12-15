@@ -142,10 +142,18 @@ def overnight_window(day: dt.date, cutoff: str = "09:25") -> tuple[dt.datetime, 
     return start, end
 
 
+# A tape that starts at midnight still has dozens of bars, but it has lost
+# the 18:00 open. Do not call that a full overnight.
+OPEN_SLACK = dt.timedelta(minutes=15)
+
+
 def overnight(bars: list[Bar], day: dt.date, cutoff: str = "09:25") -> Levels | None:
     start, end = overnight_window(day, cutoff)
     window = [bar for bar in bars if start <= bar.t < end]
     if len(window) < MIN_BARS:
+        return None
+    first = min(window, key=lambda bar: bar.t)
+    if first.t - start > OPEN_SLACK:
         return None
     high = max(window, key=lambda bar: bar.h)
     low = min(window, key=lambda bar: bar.l)

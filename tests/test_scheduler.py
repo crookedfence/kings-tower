@@ -74,6 +74,18 @@ class SlotTests(unittest.TestCase):
         self.assertEqual(day["grade"]["grade"]["first_touch"], "ONH")
         self.assertTrue(day["grade"]["grade"]["correct"])
 
+    def test_a_midnight_tape_is_not_saved(self):
+        rows = []
+        midnight = dt.datetime(DAY.year, DAY.month, DAY.day, 0, 9, tzinfo=NY)
+        for index in range(10 * 60):
+            moment = midnight + dt.timedelta(minutes=index)
+            rows.append(Bar(moment, 26_400, 26_900, 26_100, 26_400))
+        truncated = Tape(True, rows, "test", "", "now")
+        result = self.run_at("plan", 9, 26, tape=truncated)
+        self.assertFalse(result["ok"], result)
+        self.assertIn("Nothing written", result["note"])
+        self.assertFalse(state.day_path(DAY, self.base).exists())
+
     def test_offline_tape_writes_nothing(self):
         offline = prices.Tape(False, [], "offline", "No price tape (URLError).", "now")
         result = self.run_at("plan", 9, 26, tape=offline)

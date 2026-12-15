@@ -37,7 +37,7 @@ def run_slot(slot: str, settings, now: dt.datetime | None = None, fetcher=None,
     session = clock.session(day)
     if not session.trade:
         return {"ok": False, "slot": slot, "note": f"{day} is not a trading day ({session.reason})."}
-    tape = prices.tape(settings, force=True, fetcher=fetcher, now=when)
+    tape = prices.tape(settings, force=True, fetcher=fetcher, now=when, span=prices.JOB_RANGE)
     if not tape.ok:
         return {"ok": False, "slot": slot, "note": tape.reason or "No price tape."}
 

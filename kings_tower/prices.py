@@ -24,8 +24,10 @@ SYMBOL = "NQ=F"
 INTERVAL = "1m"
 # One calendar day of 1-minute bars starts at midnight Eastern, so it drops
 # the 18:00–midnight part of the overnight session. Two days includes that
-# evening. The plan still keeps only 18:00 to its cutoff.
+# evening for today's screen. A job that runs the next morning needs five
+# days, or yesterday's 18:00 open has already fallen off the tape.
 CHART_RANGE = "2d"
+JOB_RANGE = "5d"
 CACHE_SECONDS = 30.0
 
 
@@ -103,10 +105,11 @@ def _stamp() -> str:
 
 
 def fetch(symbol: str = SYMBOL, timeout: float = 6.0,
-          opener: Callable | None = None, now: dt.datetime | None = None) -> Tape:
+          opener: Callable | None = None, now: dt.datetime | None = None,
+          span: str = CHART_RANGE) -> Tape:
     """Read the tape once. Any failure is reported, never raised."""
     when = _stamp()
-    url = chart_url(symbol)
+    url = chart_url(symbol, span=span)
     call = opener or urllib.request.urlopen
     request = urllib.request.Request(url, headers={"User-Agent": "kings-tower/1.0 (read-only)"})
     try:
@@ -124,18 +127,20 @@ _CACHE: dict[str, tuple[float, Tape]] = {}
 
 
 def tape(settings=None, force: bool = False, fetcher: Callable | None = None,
-         now: dt.datetime | None = None) -> Tape:
+         now: dt.datetime | None = None, span: str = CHART_RANGE) -> Tape:
     """Cached tape. Demo mode never touches the network."""
     demo = bool(getattr(settings, "demo", False))
-    key = "demo" if demo else SYMBOL
+    key = "demo" if demo else f"{SYMBOL}:{span}"
     current = time.time()
     hit = _CACHE.get(key)
     if hit and not force and current - hit[0] < CACHE_SECONDS:
         return hit[1]
     if demo:
         value = demoTape(now)
+    elif fetcher is not None:
+        value = fetcher()
     else:
-        value = (fetcher or fetch)()
+        value = fetch(span=span)
     _CACHE[key] = (current, value)
     return value
 
