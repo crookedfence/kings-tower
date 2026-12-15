@@ -7,6 +7,7 @@ nothing is tied to a user name. The first run writes a config file with mode
 
 from __future__ import annotations
 
+import ipaddress
 import json
 import os
 import secrets
@@ -50,10 +51,6 @@ def web_dir() -> Path:
     return Path(__file__).resolve().parent / "web"
 
 
-def sample_path() -> Path:
-    return Path(__file__).resolve().parent / "sample.json"
-
-
 # --------------------------------------------------------------------------- settings
 @dataclass(frozen=True)
 class Share:
@@ -93,8 +90,6 @@ def new_pin() -> str:
 
 def clean_bind(value: str) -> str:
     """A loopback or private address, or 0.0.0.0 for every interface."""
-    import ipaddress
-
     text = (value or DEFAULT_BIND).strip() or DEFAULT_BIND
     if text == "0.0.0.0":
         return text
@@ -136,9 +131,10 @@ def _share_from(raw) -> Share:
         share = replace(share, port=clean_port(raw.get("port", DEFAULT_PORT)))
     except ConfigError:
         share = replace(share, port=DEFAULT_PORT)
-    pin = str(raw.get("pin") or "")
-    if pin.isdigit() and 4 <= len(pin) <= 12:
-        share = replace(share, pin=pin)
+    try:
+        share = replace(share, pin=clean_pin(raw.get("pin")))
+    except ConfigError:
+        pass
     return share
 
 
@@ -175,24 +171,41 @@ def save(settings: Settings, path: Path | None = None) -> Path:
 
 
 def load(path: Path | None = None, *, create: bool = True) -> Settings:
-    """Read the config. A missing or broken file is replaced with defaults."""
+    """Read the config. A missing or broken file is replaced with defaults.
+
+    A file that parses but has no usable PIN is kept, and a PIN is written
+    once so the phone page does not change PIN on every launch. Environment
+    overrides apply in memory and are saved only when the file is first created.
+    """
     target = Path(path) if path else config_path()
-    if target.is_file():
+    existed = target.is_file()
+    parsed = True
+    if existed:
         try:
             raw = json.loads(target.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
             raw = {}
-        settings = from_dict(raw if isinstance(raw, dict) else {})
+            parsed = False
+        if not isinstance(raw, dict):
+            raw = {}
+            parsed = False
+        settings = from_dict(raw)
     else:
-        settings = Settings(share=Share(pin=new_pin()))
+        settings = Settings()
+        parsed = False
+    if not settings.share.pin:
+        settings = replace(settings, share=replace(settings.share, pin=new_pin()))
+        needs_pin_save = True
+    else:
+        needs_pin_save = False
+    if create and existed and (not parsed or needs_pin_save):
+        save(settings, target)
     if os.environ.get("KINGS_TOWER_DEMO") == "1":
         settings = replace(settings, demo=True)
     home = os.environ.get("KINGS_CALL_HOME", "").strip()
     if home:
         settings = replace(settings, kings_call_home=home)
-    if not settings.share.pin:
-        settings = replace(settings, share=replace(settings.share, pin=new_pin()))
-    if create and not target.is_file():
+    if create and not existed:
         save(settings, target)
     return settings
 

@@ -51,10 +51,6 @@ class Tape:
     fetched_at: str
     symbol: str = SYMBOL
 
-    def closes(self, limit: int = 0) -> list[float]:
-        rows = self.rows[-limit:] if limit else self.rows
-        return [bar.c for bar in rows]
-
     def to_dict(self, limit: int = 80) -> dict:
         rows = self.rows[-limit:] if limit else self.rows
         return {

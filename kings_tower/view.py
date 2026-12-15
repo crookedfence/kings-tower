@@ -50,13 +50,14 @@ def build(settings, now: dt.datetime | None = None, public: bool = False,
     if record.source == "sample":
         warnings.append(record.reason)
 
+    demo = bool(getattr(settings, "demo", False))
     view = {
-        "ok": True,
+        "ok": True if demo else bool(tape.ok),
         "app": "Kings Tower",
         "version": VERSION,
         "generated_at": when.isoformat(timespec="seconds"),
-        "demo": bool(getattr(settings, "demo", False)),
-        "mode": "demo" if getattr(settings, "demo", False) else "live",
+        "demo": demo,
+        "mode": "demo" if demo else "live",
         "focus_day": day.isoformat(),
         "session": {
             **current_phase.to_dict(),
@@ -101,6 +102,7 @@ def build(settings, now: dt.datetime | None = None, public: bool = False,
         },
         "tape": {
             "ok": tape.ok, "source": tape.source, "reason": tape.reason,
+            "symbol": tape.symbol,
             "last": round(tape.rows[-1].c, 2) if tape.rows else None,
             "bars": [bar.to_dict() for bar in tape.rows[-40:]],
             "fetched_at": tape.fetched_at,

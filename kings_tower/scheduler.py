@@ -12,20 +12,19 @@ import time
 from pathlib import Path
 
 from kings_tower import clock, prices, record as records, state, trade
+from kings_tower.server import App
 
 
 def _anchor_for(slot: str, rows, day: dt.date) -> float | None:
-    from kings_tower.clock import NY, hm
-
     if not rows:
         return None
     if slot == "update":
-        open_bar = dt.datetime(day.year, day.month, day.day, *hm("09:30"), tzinfo=NY)
+        open_bar = dt.datetime(day.year, day.month, day.day, *clock.hm("09:30"), tzinfo=clock.NY)
         for bar in rows:
             if bar.t >= open_bar:
                 return bar.o
     cutoff = dt.datetime(day.year, day.month, day.day,
-                         *hm("09:25" if slot == "plan" else "09:30"), tzinfo=NY)
+                         *clock.hm("09:25" if slot == "plan" else "09:30"), tzinfo=clock.NY)
     before = [bar for bar in rows if bar.t < cutoff]
     return before[-1].c if before else None
 
@@ -57,13 +56,15 @@ def run_slot(slot: str, settings, now: dt.datetime | None = None, fetcher=None,
     if slot == "grade":
         source = previous
         plan = trade.plan_from_dict(source) if source else None
+        stored_call = trade.call_from_dict((stored.get("plan") or {}).get("call"))
         if plan is None:
             anchor = _anchor_for("plan", tape.rows, day) or levels.mid
-            call = trade.call_for(levels, anchor)
+            call = stored_call or trade.call_for(levels, anchor)
             plan = trade.make_plan(levels, call, anchor, "premarket")
         else:
-            anchor = plan.entry
-            call = trade.call_for(levels, anchor)
+            # Keep the call that was saved with the plan. Rebuilding it from the
+            # rounded entry can flip the side when price sat on the midpoint.
+            call = stored_call or trade.call_for(levels, plan.entry)
         result = trade.grade(levels, call, plan, tape.rows, day, session.close_min)
         if result is None:
             return {"ok": False, "slot": slot,
@@ -88,19 +89,57 @@ def run_slot(slot: str, settings, now: dt.datetime | None = None, fetcher=None,
             "day": day.isoformat(), "written": written}
 
 
+# How long to wait before trying a job again after it could not be written.
+RETRY_SECONDS = 15 * 60
+
+
+def pending_jobs(moment: dt.datetime | None = None, base: Path | None = None) -> list[tuple[dt.date, str]]:
+    """Jobs whose clock time has passed and that have not been saved yet.
+
+    Today is included when it is a trading day. Yesterday is included when
+    yesterday traded, so a wake-up the next morning or on Saturday still
+    finishes the missed day. Older days are left alone: the price feed no
+    longer has their bars.
+    """
+    when = clock.as_et(moment)
+    days = []
+    if clock.session(when.date()).trade:
+        days.append(when.date())
+    yesterday = when.date() - dt.timedelta(days=1)
+    if clock.session(yesterday).trade:
+        days.append(yesterday)
+    jobs = []
+    for day in sorted(set(days)):
+        stored = state.read_day(day, base)
+        for slot, _hm, _label in clock.SLOTS:
+            if clock.slot_moment(day, slot) <= when and not stored.get(slot):
+                jobs.append((day, slot))
+    return jobs
+
+
 def serve(settings, *, phone=None, poll: float = 20.0, now_fn=clock.now_et,
           max_loops: int | None = None, fetcher=None, base: Path | None = None) -> int:
-    """Wait for each slot on a trading day and run it once."""
+    """Run each job once. A missed job runs when the computer wakes."""
     loops = 0
+    tried: dict[tuple[str, str], float] = {}
     try:
         while True:
             now = now_fn()
-            for slot in clock.due_slots(now):
-                if state.read_day(now.date(), base).get(slot):
+            for day, slot in pending_jobs(now, base):
+                key = (day.isoformat(), slot)
+                last = tried.get(key)
+                if last is not None and time.monotonic() - last < RETRY_SECONDS:
                     continue
-                result = run_slot(slot, settings, now=now, fetcher=fetcher, base=base)
-                print(f"[{now.isoformat(timespec='seconds')}] {slot}: {result.get('note')}",
-                      flush=True)
+                tried[key] = time.monotonic()
+                moment = clock.slot_moment(day, slot) + dt.timedelta(minutes=1)
+                try:
+                    result = run_slot(slot, settings, now=moment, fetcher=fetcher, base=base)
+                except Exception as exc:
+                    print(f"[{now.isoformat(timespec='seconds')}] {day.isoformat()} {slot}: "
+                          f"failed ({type(exc).__name__}). Will try again later.", flush=True)
+                    continue
+                print(f"[{now.isoformat(timespec='seconds')}] {day.isoformat()} {slot}: "
+                      f"{result.get('note')}", flush=True)
             loops += 1
             if max_loops is not None and loops >= max_loops:
                 return 0
@@ -114,8 +153,6 @@ def serve(settings, *, phone=None, poll: float = 20.0, now_fn=clock.now_et,
 
 def start_phone(settings):
     """Serve the phone page when sharing is on. Returns the App or None."""
-    from kings_tower.server import App
-
     share = getattr(settings, "share", None)
     if share is None or not share.enabled:
         return None

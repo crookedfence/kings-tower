@@ -296,6 +296,29 @@ def levels_from_dict(raw: dict | None) -> Levels | None:
                   window=str(raw.get("window") or "18:00-09:25 ET"))
 
 
+def call_from_dict(raw: dict | None) -> Call | None:
+    """Rebuild the call that was stored with a plan. None when it is incomplete."""
+    if not isinstance(raw, dict):
+        return None
+    side = str(raw.get("side") or "")
+    target = str(raw.get("target") or "")
+    if side not in ("long", "short") or target not in ("ONH", "ONL"):
+        return None
+    try:
+        anchor = float(raw["anchor"])
+    except (KeyError, TypeError, ValueError):
+        return None
+    try:
+        confidence = float(raw.get("confidence") if raw.get("confidence") is not None else 0.5)
+        dist_target = float(raw.get("dist_target") or 0)
+        dist_other = float(raw.get("dist_other") or 0)
+        position = float(raw.get("position") or 0)
+    except (TypeError, ValueError):
+        return None
+    return Call(side=side, target=target, anchor=anchor, confidence=confidence,
+                dist_target=dist_target, dist_other=dist_other, position=position)
+
+
 def plan_from_dict(raw: dict | None) -> Plan | None:
     """Rebuild a stored plan so it can be graded."""
     if not isinstance(raw, dict):

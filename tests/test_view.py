@@ -32,6 +32,7 @@ class ViewTests(unittest.TestCase):
         report = view.build(self.settings, now=self.now)
         self.assertTrue(report["ok"])
         self.assertTrue(report["demo"])
+        self.assertEqual(report["tape"]["symbol"], "SAMPLE")
         self.assertEqual(len(report["pads"]), 4)
         self.assertEqual(report["pads"][0]["id"], "the_call")
         self.assertEqual(report["focus_day"], "2026-12-09")
@@ -58,6 +59,8 @@ class ViewTests(unittest.TestCase):
         settings = replace(self.settings, demo=False)
         report = view.build(settings, now=self.now, fetcher=lambda: offline)
         self.assertFalse(report["tape"]["ok"])
+        self.assertFalse(report["ok"])
+        self.assertEqual(report["tape"]["symbol"], "NQ=F")
         self.assertTrue(any("No price tape" in warning for warning in report["warnings"]))
         self.assertIsNotNone(report["pads"][0]["plan"])
 
@@ -85,7 +88,7 @@ class ViewTests(unittest.TestCase):
         settings = replace(self.settings, demo=False, kings_call_home=str(Path(self.temp.name) / "nope"))
         report = view.build(settings, now=self.now,
                             fetcher=lambda: prices.Tape(False, [], "offline", "offline", "now"))
-        self.assertTrue(report["ok"])
+        self.assertFalse(report["ok"])
         self.assertEqual(report["record_source"]["kind"], "sample")
 
 

@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import argparse
+import datetime as dt
+import ipaddress
 import sys
 import time
 from dataclasses import replace
 
 from kings_tower import clock, config, record as records, scheduler, state, view
+from kings_tower.server import App
 
 
 def parse_size(text: str) -> tuple[int, int]:
@@ -72,13 +75,34 @@ def _settings(args) -> config.Settings:
     return settings
 
 
+def _query_pin_allowed(host: str) -> bool:
+    """The PIN may travel in the address only on this computer."""
+    text = (host or "").strip()
+    if text.lower() == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(text).is_loopback
+    except ValueError:
+        return False
+
+
 def _run_job(settings, slot: str) -> int:
     now = clock.now_et()
-    slots = [slot] if slot != "auto" else (clock.due_slots(now) or ["plan"])
+    if slot == "auto":
+        jobs = scheduler.pending_jobs(now)
+        if jobs:
+            moments = [clock.slot_moment(day, name) + dt.timedelta(minutes=1) for day, name in jobs]
+        else:
+            jobs = [(now.date(), "plan")]
+            moments = [now]
+    else:
+        jobs = [(now.date(), slot)]
+        moments = [now]
     code = 0
-    for name in slots:
-        result = scheduler.run_slot(name, settings, now=now)
-        print(f"{name}: {result.get('note')}")
+    for (day, name), moment in zip(jobs, moments):
+        result = scheduler.run_slot(name, settings, now=moment)
+        label = name if day == now.date() else f"{day.isoformat()} {name}"
+        print(f"{label}: {result.get('note')}")
         code = code or (0 if result.get("ok") else 1)
     return code
 
@@ -88,9 +112,8 @@ def main(argv: list[str] | None = None) -> int:
     settings = _settings(args)
 
     if args.command == "serve":
-        from kings_tower.server import App
-
-        app = App(settings, host=args.host, port=args.port, allow_query_pin=True)
+        app = App(settings, host=args.host, port=args.port,
+                  allow_query_pin=_query_pin_allowed(args.host))
         app.start()
         print(f"Kings Tower page: {app.url()}")
         print(f"PIN: {app.pin}")

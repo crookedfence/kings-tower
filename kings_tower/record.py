@@ -18,9 +18,9 @@ import os
 import sqlite3
 from dataclasses import dataclass, field
 from pathlib import Path
+from urllib.parse import quote
 
 TABLES = ("levels", "calls", "plans")
-KEYED = ("levels", "calls", "plans", "journal")
 
 
 @dataclass
@@ -72,6 +72,11 @@ def database_path(home: Path) -> Path:
     return Path(override).expanduser() if override else Path(home) / "data" / "kings_call.db"
 
 
+def readonly_uri(path: Path) -> str:
+    """A SQLite read-only URI. Spaces and other odd characters stay in the path."""
+    return "file:" + quote(str(path), safe="/") + "?mode=ro"
+
+
 # --------------------------------------------------------------------------- notebook
 def read_notebook(home: Path) -> Record:
     path = database_path(home)
@@ -80,7 +85,7 @@ def read_notebook(home: Path) -> Record:
         record.reason = "No notebook database yet."
         return record
     try:
-        connection = sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=3)
+        connection = sqlite3.connect(readonly_uri(path), uri=True, timeout=3)
     except sqlite3.Error as exc:
         record.reason = f"The notebook could not be opened ({type(exc).__name__})."
         return record
@@ -244,21 +249,25 @@ def pnl_of(row: dict) -> float | None:
     return None
 
 
+def is_graded(row: dict) -> bool:
+    """A day counts only after it has been marked right or wrong."""
+    return row.get("call_correct") in (0, 1, True, False)
+
+
 def summary(journal: list[dict]) -> dict:
-    graded = [row for row in journal if row.get("call_correct") in (0, 1, True, False)]
+    graded = [row for row in journal if is_graded(row)]
     wins = sum(1 for row in graded if row.get("call_correct") in (1, True))
-    pnls = [pnl_of(row) for row in journal]
-    money = [value for value in pnls if value is not None]
+    money = [value for value in (pnl_of(row) for row in graded) if value is not None]
     total = round(sum(money), 2) if money else None
     graded_days = len(graded)
     return {
-        "days": len(graded),
+        "days": graded_days,
         "wins": wins,
         "losses": graded_days - wins,
         "label": f"{wins}-{graded_days - wins}" if graded_days else "—",
         "win_rate": round(wins / graded_days, 4) if graded_days else None,
         "sim_pnl": total,
-        "graded_days": len(journal),
+        "graded_days": graded_days,
         "best": round(max(money), 2) if money else None,
         "worst": round(min(money), 2) if money else None,
     }
@@ -273,6 +282,8 @@ def recent_journal(record: Record, limit: int = 20) -> list[dict]:
 def heatmap(record: Record, limit: int = 40) -> list[dict]:
     cells = []
     for row in record.journal:
+        if not is_graded(row):
+            continue
         value = pnl_of(row)
         if value is None or not row.get("date"):
             continue

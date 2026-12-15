@@ -130,7 +130,7 @@
       ["Entry", num(plan.entry)],
       ["Stop", num(plan.stop)],
       ["Target", num(plan.tp1)],
-      ["Size", plan.size ? plan.size + " MNQ" : "stand aside"],
+      ["Size", plan.size ? esc(plan.size) + " MNQ" : "stand aside"],
       ["Risk", plan.risk_usd == null ? "—" : money(plan.risk_usd, 0)],
       ["Last", levels && levels.last != null ? num(levels.last) : "—"]
     ];

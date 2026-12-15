@@ -69,6 +69,22 @@ button { width:100%; min-height:48px; margin-top:14px; border-radius:12px; curso
 """
 
 
+def request_body_limit(header, cap: int = 4096) -> int:
+    """How many bytes to read from a login. Junk and negative sizes read nothing."""
+    if header is None:
+        return 0
+    text = str(header).strip()
+    if not text:
+        return 0
+    try:
+        length = int(text)
+    except ValueError:
+        return 0
+    if length < 0:
+        return 0
+    return min(length, cap)
+
+
 def login_page(error: str = "") -> bytes:
     block = f'<div class="error">{error}</div>' if error else ""
     return LOGIN_PAGE.replace("{{ERROR}}", block).encode("utf-8")
@@ -232,11 +248,11 @@ def make_handler(app: App):
                     self._send(303, b"", "text/plain; charset=utf-8",
                                [("Location", "/"), self._login_cookie()])
                     return
-            if path.startswith("/assets/"):
-                self._file(path[len("/assets/"):])
-                return
             if not self._authorized():
                 self._refuse()
+                return
+            if path.startswith("/assets/"):
+                self._file(path[len("/assets/"):])
                 return
             if path == "/api/state":
                 self._json(200, app.public_view())
@@ -256,7 +272,7 @@ def make_handler(app: App):
                 self._send(429, login_page("Too many tries. Wait one minute."),
                            "text/html; charset=utf-8")
                 return
-            length = min(int(self.headers.get("Content-Length") or 0), 4096)
+            length = request_body_limit(self.headers.get("Content-Length"))
             raw = self.rfile.read(length).decode("utf-8", "replace")
             offered = (parse_qs(raw).get("pin") or [""])[0].strip()
             if app.check_pin(offered):

@@ -29,6 +29,17 @@ class CalendarTests(unittest.TestCase):
         self.assertTrue(early.trade)
         self.assertEqual(early.close_min, clock.EARLY_CLOSE)
 
+    def test_early_close_moves_off_a_weekend(self):
+        # 2027-07-04 is a Sunday, so the half day is Friday 2027-07-02.
+        early = clock.session("2027-07-02")
+        self.assertTrue(early.trade)
+        self.assertEqual(early.close_min, clock.EARLY_CLOSE)
+        # 2026-07-04 is a Saturday, so Friday 2026-07-03 is a full close.
+        self.assertFalse(clock.session("2026-07-03").trade)
+        full = clock.session("2026-07-02")
+        self.assertTrue(full.trade)
+        self.assertEqual(full.close_min, clock.RTH_CLOSE)
+
     def test_holiday_moved_off_a_weekend(self):
         # 2027-07-04 is a Sunday, so the market closes on Monday the 5th.
         self.assertFalse(clock.session("2027-07-05").trade)
