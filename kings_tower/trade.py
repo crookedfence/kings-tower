@@ -142,10 +142,18 @@ def overnight_window(day: dt.date, cutoff: str = "09:25") -> tuple[dt.datetime, 
     return start, end
 
 
+# A tape that starts at midnight still has dozens of bars, but it has lost
+# the 18:00 open. Do not call that a full overnight.
+OPEN_SLACK = dt.timedelta(minutes=15)
+
+
 def overnight(bars: list[Bar], day: dt.date, cutoff: str = "09:25") -> Levels | None:
     start, end = overnight_window(day, cutoff)
     window = [bar for bar in bars if start <= bar.t < end]
     if len(window) < MIN_BARS:
+        return None
+    first = min(window, key=lambda bar: bar.t)
+    if first.t - start > OPEN_SLACK:
         return None
     high = max(window, key=lambda bar: bar.h)
     low = min(window, key=lambda bar: bar.l)
@@ -294,6 +302,29 @@ def levels_from_dict(raw: dict | None) -> Levels | None:
     return Levels(onh=onh, onl=onl, onh_time=str(raw.get("onh_time") or ""),
                   onl_time=str(raw.get("onl_time") or ""), bars=int(raw.get("bars") or 0),
                   window=str(raw.get("window") or "18:00-09:25 ET"))
+
+
+def call_from_dict(raw: dict | None) -> Call | None:
+    """Rebuild the call that was stored with a plan. None when it is incomplete."""
+    if not isinstance(raw, dict):
+        return None
+    side = str(raw.get("side") or "")
+    target = str(raw.get("target") or "")
+    if side not in ("long", "short") or target not in ("ONH", "ONL"):
+        return None
+    try:
+        anchor = float(raw["anchor"])
+    except (KeyError, TypeError, ValueError):
+        return None
+    try:
+        confidence = float(raw.get("confidence") if raw.get("confidence") is not None else 0.5)
+        dist_target = float(raw.get("dist_target") or 0)
+        dist_other = float(raw.get("dist_other") or 0)
+        position = float(raw.get("position") or 0)
+    except (TypeError, ValueError):
+        return None
+    return Call(side=side, target=target, anchor=anchor, confidence=confidence,
+                dist_target=dist_target, dist_other=dist_other, position=position)
 
 
 def plan_from_dict(raw: dict | None) -> Plan | None:

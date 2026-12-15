@@ -104,13 +104,32 @@ def holidays(year: int) -> dict[dt.date, str]:
     }
 
 
+def _observe_early(day: dt.date) -> dt.date:
+    """A half-day that lands on a weekend moves to the Friday before."""
+    if day.weekday() == 5:
+        return day - dt.timedelta(days=1)
+    if day.weekday() == 6:
+        return day - dt.timedelta(days=2)
+    return day
+
+
 def early_closes(year: int) -> dict[dt.date, str]:
-    """Half sessions that close at 13:00 ET."""
-    found = {dt.date(year, 7, 3): "Independence Day eve"}
-    day = nth_weekday(year, 11, 3, 4) + dt.timedelta(days=1)
-    found[day] = "Day after Thanksgiving"
-    found[dt.date(year, 12, 24)] = "Christmas Eve"
-    return {day: name for day, name in found.items() if day.weekday() < 5}
+    """Half sessions that close at 13:00 ET.
+
+    July 3 and December 24 move to the previous Friday when they fall on a
+    weekend. A date that is already a full holiday stays closed instead.
+    """
+    closed = set(holidays(year))
+    candidates = (
+        (_observe_early(dt.date(year, 7, 3)), "Independence Day eve"),
+        (nth_weekday(year, 11, 3, 4) + dt.timedelta(days=1), "Day after Thanksgiving"),
+        (_observe_early(dt.date(year, 12, 24)), "Christmas Eve"),
+    )
+    found = {}
+    for day, name in candidates:
+        if day.weekday() < 5 and day not in closed:
+            found[day] = name
+    return found
 
 
 @dataclass(frozen=True)

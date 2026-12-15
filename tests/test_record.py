@@ -77,6 +77,15 @@ class NotebookTests(unittest.TestCase):
         self.assertFalse(found.available)
         self.assertIn("no rows", found.reason)
 
+    def test_a_folder_with_a_space_still_opens_read_only(self):
+        home = Path(self.temp.name) / "kings call folder"
+        db = make_notebook(home)
+        before = hashlib.sha256(db.read_bytes()).hexdigest()
+        found = record.read_notebook(home)
+        self.assertTrue(found.available)
+        self.assertEqual(record.plan_for(found, "2026-12-09")["entry"], 26_400.0)
+        self.assertEqual(hashlib.sha256(db.read_bytes()).hexdigest(), before)
+
     def test_missing_database_does_not_create_it(self):
         (self.home / "kings_call").mkdir(parents=True)
         found = record.read_notebook(self.home)
@@ -138,8 +147,10 @@ class SummaryTests(unittest.TestCase):
         self.assertEqual(summary["wins"], 2)
         self.assertEqual(summary["losses"], 1)
         self.assertEqual(summary["label"], "2-1")
-        self.assertEqual(summary["sim_pnl"], 85.0)
+        self.assertEqual(summary["sim_pnl"], 60.0)
+        self.assertEqual(summary["graded_days"], 3)
         self.assertEqual(summary["best"], 100.0)
+        self.assertEqual(summary["worst"], -50.0)
 
     def test_empty_summary(self):
         summary = record.summary([])

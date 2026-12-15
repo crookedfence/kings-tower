@@ -76,15 +76,30 @@ class ServerTests(unittest.TestCase):
         self.assertIn("no-store", hdrs["Cache-Control"])
         self.assertIn("DENY", hdrs["X-Frame-Options"])
 
-    def test_static_assets(self):
-        status, headers, body = self.request("GET", "/assets/app.css")
+    def test_static_assets_need_the_pin(self):
+        status, _headers, body = self.request("GET", "/assets/app.css")
+        self.assertEqual(status, 401)
+        self.assertNotIn(b"--gold", body)
+        headers = self.login()
+        status, hdrs, body = self.request("GET", "/assets/app.css", headers=headers)
         self.assertEqual(status, 200)
-        self.assertIn("text/css", headers["Content-Type"])
+        self.assertIn("text/css", hdrs["Content-Type"])
         self.assertIn(b"--gold", body)
+
+    def test_a_bad_content_length_is_refused(self):
+        for length in ("-1", "nope"):
+            status, _headers, body = self.request(
+                "POST", "/login", "pin=" + PIN,
+                {"Content-Type": "application/x-www-form-urlencoded", "Content-Length": length})
+            self.assertEqual(status, 401, length)
+            self.assertIn(b"not right", body)
 
     def test_path_traversal_is_refused(self):
         for path in ("/assets/../kings_tower/config.py", "/assets/../../README.md"):
             status, _headers, _body = self.request("GET", path)
+            self.assertEqual(status, 401, path)
+            headers = self.login()
+            status, _headers, _body = self.request("GET", path, headers=headers)
             self.assertEqual(status, 404, path)
 
     def test_writes_are_refused(self):

@@ -1,3 +1,4 @@
+import json
 import os
 import tempfile
 import unittest
@@ -49,7 +50,29 @@ class ConfigTests(unittest.TestCase):
         path.write_text("{not json", encoding="utf-8")
         settings = config.load()
         self.assertEqual(settings.share.port, config.DEFAULT_PORT)
-        self.assertTrue(settings.share.pin)
+        self.assertTrue(settings.share.pin.isdigit())
+        again = config.load()
+        self.assertEqual(again.share.pin, settings.share.pin)
+        saved = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual(saved["share"]["pin"], settings.share.pin)
+
+    def test_a_placeholder_pin_is_replaced_once(self):
+        path = config.config_path()
+        path.parent.mkdir(parents=True)
+        path.write_text(json.dumps({"share": {"pin": "CHANGE-ME", "port": 9000}}), encoding="utf-8")
+        first = config.load()
+        self.assertEqual(first.share.port, 9000)
+        self.assertTrue(first.share.pin.isdigit())
+        self.assertNotEqual(first.share.pin, "CHANGE-ME")
+        second = config.load()
+        self.assertEqual(second.share.pin, first.share.pin)
+
+    def test_the_example_file_has_no_usable_pin(self):
+        example = Path(__file__).resolve().parent.parent / "config.example.json"
+        raw = json.loads(example.read_text(encoding="utf-8"))
+        with self.assertRaises(config.ConfigError):
+            config.clean_pin(raw["share"]["pin"])
+        self.assertNotIn("482913", example.read_text(encoding="utf-8"))
 
     def test_round_trip(self):
         settings = config.load()

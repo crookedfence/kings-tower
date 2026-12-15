@@ -31,8 +31,9 @@ To try it with no King's Call folder, no network and no setup:
 ```
 
 `install.sh` checks the system packages, makes `.venv`, writes the config on
-first run, adds the menu entry and enables the background clock. It needs these
-packages once:
+first run, adds the menu entry and enables the background clock. The window
+needs these packages once. Without them the installer still sets up the clock
+and the phone page:
 
 ```bash
 sudo apt update && sudo apt install -y python3 python3-venv python3-gi \
@@ -65,7 +66,12 @@ sample record, with a banner that says so. Nothing pretends to be live.
 That writes a 6-digit PIN in the config and prints the address, for example
 `http://192.168.1.20:8765/`. Open that on a phone on the same Wi-Fi and enter the
 PIN. The page is the same screen, read-only: it accepts no writes and shows no
-paths, host names or PIN.
+paths, host names or PIN. The stylesheet and script are behind the same PIN.
+
+`config.example.json` is only a sample. Its PIN says `CHANGE-ME` and is not a
+real PIN. The app writes a random one the first time it runs. If an older copy
+of that example was used as the real config, change the PIN in
+`~/.config/kings-tower/config.json` to a new 6-digit number and restart.
 
 `./scripts/kings-tower share off` turns it off. The address and port live in
 `~/.config/kings-tower/config.json` (`share.bind`, `share.port`).
@@ -81,7 +87,15 @@ starts at login and keeps the phone page up. On trading days it runs:
 
 Times are America/New_York. Weekends, US market holidays and 13:00 early closes
 come from a small computed table in `kings_tower/clock.py`, so there is no data
-file to update each year.
+file to update each year. July 3 and December 24 move to the Friday before when
+they fall on a weekend, unless that Friday is already a full holiday.
+
+The computer has to be on for a job to run at that minute. If it was asleep or
+you were logged out, the missed jobs run when it wakes, using only the bars
+from the original window. A Saturday wake-up still finishes Friday. If it stays
+off until Sunday, Friday is left alone, because the price feed no longer has
+those bars. `install.sh` asks the system to keep the clock running after you
+log out, as long as the computer stays powered on. Sleep still pauses it.
 
 ```bash
 systemctl --user status kings-tower-clock.service

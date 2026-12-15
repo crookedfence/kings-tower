@@ -15,6 +15,7 @@ raise SystemExit(0 if sys.version_info >= (3, 10) else 1)
 PY
 "$PY" -c "import venv" >/dev/null 2>&1 || fail "The Python venv module is missing. Run: $APT"
 
+GTK_OK=1
 if ! "$PY" - <<'PY' >/dev/null 2>&1
 import gi
 gi.require_version("Gtk", "3.0")
@@ -22,9 +23,10 @@ gi.require_version("WebKit2", "4.1")
 from gi.repository import Gtk, WebKit2
 PY
 then
+  GTK_OK=0
   echo "The window needs GTK 3 and WebKit2 for Python."
-  echo "The phone page works without them."
-  fail "Install them first: $APT"
+  echo "The clock and the phone page will still be installed."
+  echo "Add the window later with: $APT"
 fi
 
 echo "Creating the virtual environment..."
@@ -57,10 +59,21 @@ else
   echo "  systemctl --user enable --now kings-tower-clock.service"
 fi
 
+if command -v loginctl >/dev/null 2>&1 && loginctl enable-linger "${USER}" >/dev/null 2>&1; then
+  echo "The clock keeps running after you log out, as long as the computer stays on."
+else
+  echo "The clock runs while you are logged in. To keep it after logout:"
+  echo "  loginctl enable-linger ${USER}"
+fi
+
 echo
 echo "Installed. Start it with:"
 echo "  $ROOT/scripts/kings-tower"
-echo "Or find Kings Tower in the menu."
+if [[ "$GTK_OK" == "1" ]]; then
+  echo "Or find Kings Tower in the menu."
+else
+  echo "The menu entry is there, but the window will not open until GTK is installed."
+fi
 echo
 echo "Demo (sample record, no network, no PIN):"
 echo "  $ROOT/scripts/kings-tower --demo"
