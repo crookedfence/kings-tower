@@ -22,6 +22,10 @@ NY = ZoneInfo("America/New_York")
 CHART = "https://query1.finance.yahoo.com/v8/finance/chart/{symbol}"
 SYMBOL = "NQ=F"
 INTERVAL = "1m"
+# One calendar day of 1-minute bars starts at midnight Eastern, so it drops
+# the 18:00–midnight part of the overnight session. Two days includes that
+# evening. The plan still keeps only 18:00 to its cutoff.
+CHART_RANGE = "2d"
 CACHE_SECONDS = 30.0
 
 
@@ -64,7 +68,7 @@ class Tape:
         }
 
 
-def chart_url(symbol: str = SYMBOL, interval: str = INTERVAL, span: str = "1d") -> str:
+def chart_url(symbol: str = SYMBOL, interval: str = INTERVAL, span: str = CHART_RANGE) -> str:
     query = urllib.parse.urlencode(
         {"interval": interval, "range": span, "includePrePost": "true", "events": "div,splits"}
     )

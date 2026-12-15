@@ -2,7 +2,7 @@ import datetime as dt
 import unittest
 
 from kings_tower import clock, trade
-from kings_tower.prices import Bar
+from kings_tower.prices import Bar, chart_url
 
 NY = clock.NY
 DAY = dt.date(2026, 12, 9)
@@ -38,6 +38,14 @@ class LevelTests(unittest.TestCase):
 
     def test_not_enough_bars_is_honest(self):
         self.assertIsNone(trade.overnight([], DAY, "09:25"))
+
+    def test_bars_before_the_evening_open_are_ignored(self):
+        # A longer price download must not move the overnight high or low.
+        rows = overnight_bars()
+        rows.append(Bar(dt.datetime(2026, 12, 8, 12, 0, tzinfo=NY), 26_000, 27_000, 25_000, 26_000))
+        levels = trade.overnight(rows, DAY, "09:25")
+        self.assertEqual(levels.onh, 26_500)
+        self.assertEqual(levels.onl, 26_200)
 
     def test_tick_round(self):
         self.assertEqual(trade.tick_round(26_300.13), 26_300.25)
@@ -151,6 +159,14 @@ class GradeTests(unittest.TestCase):
         found = trade.first_touch(rows, self.levels)
         self.assertEqual(found["first"], "ONH")
         self.assertFalse(found["both"])
+
+
+class ChartWindowTests(unittest.TestCase):
+    def test_the_tape_asks_for_two_days(self):
+        url = chart_url()
+        self.assertIn("range=2d", url)
+        self.assertIn("interval=1m", url)
+        self.assertIn("NQ%3DF", url)
 
 
 if __name__ == "__main__":
